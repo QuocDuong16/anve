@@ -19,3 +19,7 @@ A change is done when `make quality-check` passes and the relevant CI workflow i
 
 - Two independent workflows: `.github/workflows/go.yml` and `.github/workflows/android.yml` — a failure in one does not hide the other. go.yml also validates the OpenAPI contract and lints workflow files (actionlint).
 - After finishing, review Serena memory accuracy per `AGENTS.md` (update only durable, non-obvious knowledge).
+
+## Main branch protection
+
+`main` is protected by a repository **ruleset** (GitHub Settings → Rules → "main protection", ruleset id 28458331), not classic branch protection. It targets the default branch and blocks deletion, force pushes and non-linear history; requires PRs with all threads resolved and extra approval for unattributed changes (0 required approving reviews); and requires these GitHub Actions checks: Build and test, Migrations and store against PostgreSQL/PostGIS, Repository checks, Signed minified fixture startup, Emulator lifecycle journeys/invitations/photos/native UI, Android 8 photo processing compatibility. Repository admins can bypass. Mirrors the "main protection" ruleset in the sibling opvaryn project.
