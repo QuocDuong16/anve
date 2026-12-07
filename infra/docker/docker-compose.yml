@@ -28,7 +28,7 @@ x-security: &security
 
 services:
   postgres:
-    image: postgis/postgis:17-3.6@sha256:1ac10b2551ba84ae05db8e7da477afcd0a3fede99bcb7705da2ee157390cb095
+    image: postgis/postgis:17-3.7@sha256:6a01569e512c9a8650b51b60f167fbccc05f3604078f646b26162bddb77bcdc8
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-anve}
