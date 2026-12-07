@@ -1,7 +1,10 @@
 # M8 — release readiness
 
 M8 is in progress. This is a technical readiness record, not a release approval,
-a completed security audit or a claim of Google Play eligibility.
+a completed security audit or a claim of Google Play eligibility. References
+below to "Go/Android CI", "exact-change/exact-head CI" and signed/emulator CI
+runs are historical evidence from the earlier two-workflow generation
+(`go.yml`/`android.yml`), before CI was consolidated into `.github/workflows/ci.yml`.
 
 ## M8-A: merged and automated-verified
 
@@ -26,7 +29,8 @@ M8 tooling work.
 Merged through [PR #18](https://github.com/QuocDuong16/anve/pull/18) as
 `67eaf03ec5715fa28b2557836ec6138b2e6e3d3d`: explicit production configuration/version
 and upload-key guard, an isolated minified signed-validation package, format/
-signature/certificate verification and a main-only manual distribution workflow.
+signature/certificate verification and manual, main-only distribution with
+explicit release inputs/key/environment (no automatic exact-commit push gate).
 See [ADR 0014](../adr/0014-android-release-gates.md) and the
 [release procedure](../operations/android-release.md). Local `make quality-check` passed, including 306 Android JVM tests and the
 release configuration/resource gate. Exact-head Go/Android CI passed on
@@ -68,10 +72,10 @@ alone is not runtime evidence.
 | --- | --- | --- |
 | API observability | M8-A private process registry, bounded route/method/status labels and controlled HTTP logs | Deployment scrape/access/retention and incident checks; exact-change CI passed |
 | Authentication/privacy | Per-request sessions and store authorization, consent/deletion tests from M1–M7 | Scoped source review prepared in M8-C; wider security/SDK/deployment evidence remains open |
-| Dependency checks | Go vet/lint/govulncheck/race tests, pinned toolchain and Dependabot | M8-C resolves and reviews the Android SDK graph; final release SHA and external provider validation remain |
+| Dependency checks | Go vet/lint/govulncheck/race tests, pinned toolchain; dependency/tool updates are manual (`make outdated` is a human helper), no Dependabot | M8-C resolves and reviews the Android SDK graph; final release SHA and external provider validation remain |
 | Android transport | Main network security config refuses cleartext; debug has a local development overlay | M8-B syntax gate implemented; testing against the actual HTTPS deployment pending |
 | Android release configuration | Explicit required HTTPS/client inputs, legacy-main-config refusal and isolated fixture variant | Fixture evidence tracked in PR #18; real deployment/client restrictions and integration checks remain |
-| Release identity/signing | Explicit versions and external-key/certificate guard; verified AAB plus digest/certificate record; main-only manual workflow | Fixture evidence tracked in PR #18; owner-managed keys/environment policy and Play version progression remain; real distribution has not run |
+| Release identity/signing | Explicit versions and external-key/certificate guard; verified AAB plus digest/certificate record; manual, main-only distribution with explicit inputs/environment and no exact-commit gate | Fixture evidence tracked in PR #18; owner-managed keys/environment policy and Play version progression remain; real distribution has not run |
 | Permissions/backup | Merged manifest inventory includes SDK biometric/boot/wake and guarded exports, in addition to app location/notification declarations; source backup rules exclude database/sharedpref/DataStore | Drafts and packaged field gate added; owner disclosure/video, signed runtime/device checks and release-date policy review pending |
 | Data inventory | M8-C draft maps first-party data, SDK identities/telemetry, deliberate sharing and retained audit/backup gaps | Owner-approved classifications, provider runtime/retention, public privacy/deletion URLs and Console submission |
 | Push/maps/auth providers | Source integration and fake/synthetic CI evidence exist | Restricted provider configuration, real sign-in/maps/push and recipient-revocation evidence |

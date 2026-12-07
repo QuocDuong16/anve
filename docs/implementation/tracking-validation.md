@@ -7,16 +7,18 @@ phục hồi bằng kịch bản lặp lại được. M7-A không triển khai 
 
 1. `make tracking-validation`: Android lint, JVM tests, debug APK và biên dịch
    instrumentation APK. Đây là kiểm chứng local, chưa chạy trên thiết bị.
-2. Android GitHub Actions khởi động emulator API 35 và chạy
-   `make android-emulator-validation`. Target này giữ exit code của instrumentation
-   và lấy cả ảnh chụp khi có test thất bại. Các kiểm thử Diagnostics lưu ảnh toàn
-   màn hình bằng Android UiAutomation; `make android-ui-captures` lấy ảnh vào
-   `apps/android/app/build/outputs/ui-validation/` để upload cùng kết quả test.
-   Runner chỉ giữ APK sau test trong vòng đời emulator để lấy ảnh, bằng
+2. Một job Android trong thế hệ workflow cũ (`android.yml`, nay đã gỡ) từng
+   khởi động emulator API 35 và chạy `make android-emulator-validation`. Target
+   này vẫn dùng được thủ công và giữ exit code của instrumentation cùng ảnh chụp
+   khi có test thất bại. Các kiểm thử Diagnostics lưu ảnh toàn màn hình bằng
+   Android UiAutomation; `make android-ui-captures` lấy ảnh vào
+   `apps/android/app/build/outputs/ui-validation/` để đính kèm với kết quả test.
+   Runner cũ chỉ giữ APK sau test trong vòng đời emulator để lấy ảnh, bằng
    `android.injected.androidTest.leaveApksInstalledAfterRun=true`; AGP mặc định
    gỡ app và xóa app-specific external files trước bước `adb pull`.
-   Chỉ ghi nhận Emulator Verified khi workflow thực sự chạy thành công trên
-   SHA tương ứng. Ảnh dùng dữ liệu giả lập, không có vị trí/tài khoản thật.
+   Chỉ ghi nhận Emulator Verified khi target emulator thực sự chạy thành công
+   trên SHA tương ứng; các lần CI PASS được trích dẫn ở dưới là bằng chứng của
+   thế hệ workflow cũ. Ảnh dùng dữ liệu giả lập, không có vị trí/tài khoản thật.
 3. Field validation: điện thoại vật lý, GPS thật, mạng, pin và hạn chế OEM.
    Không suy ra kết quả của mức này từ APK, JVM hoặc emulator CI.
 
@@ -91,7 +93,8 @@ latency hay pin giả lập thành kết quả đo thật.
 
 - `make quality-check android-test-build`: PASS. Android JVM có 293 tests,
   không failure/error; lint, debug APK và instrumentation APK compile PASS.
-- `mise exec -- actionlint .github/workflows/android.yml`: PASS.
+- `mise exec -- actionlint '.github/workflows/*.yml'`: PASS (thế hệ workflow cũ;
+  CI hiện lint `.github/workflows/*.yml`, tức `ci.yml`).
 - Full gate ban đầu phát hiện `GO-2026-6859` trên Go 1.27.3. Đã đồng bộ Go
   1.27.4 trong mise/go.mod/Docker builder và lockfile; govulncheck sau đó không
   còn reachable vulnerability. Ba advisory trong required modules không được

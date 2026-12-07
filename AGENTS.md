@@ -91,15 +91,18 @@ emulator (`adb devices -l` is empty). The `adb` executable may be installed,
 but that alone is not a runnable test target. Do not claim instrumentation,
 emulator, or device validation from local JVM tests or APK builds.
 
-When a task needs `adb`-driven or instrumentation tests, add the test command
-to the Android GitHub Actions workflow and provision/start an Android emulator
-there. Keep local JVM tests and builds on the Make targets above. Report CI
+When a task needs `adb`-driven or instrumentation tests, run them through the
+local manual targets or add the command to the single CI workflow in
+`.github/workflows/ci.yml` and provision/start an Android emulator there.
+Keep local JVM tests and builds on the Make targets above. Report CI
 emulator evidence separately from physical-device validation; emulator CI does
 not verify OEM behavior, real GPS, or battery use on a physical device.
 
 Use GitHub Actions for validation that requires an environment unavailable
 locally. Check the workflow results, logs and artifacts for the exact change
-commit; a local build is not a substitute for hosted CI or emulator execution.
+commit manually; the former automatic exact-commit push-workflow gate no
+longer exists. A local build is not a substitute for hosted CI or emulator
+execution.
 
 ## Conventions
 
@@ -112,24 +115,25 @@ commit; a local build is not a substitute for hosted CI or emulator execution.
   noise.
 - Commit messages are imperative and explain the intent, not the diff.
 
-## Dependency automation
+## Dependency and tool updates
 
-- Dependabot (`.github/dependabot.yml`) covers `gomod`, `gradle`,
-  `github-actions`, `docker-compose` and `docker`. Minor and patch updates
-  are grouped; major upgrades are manual, except for GitHub Actions.
-- The mise pins in `mise.toml` / `mise.lock` are not covered by Dependabot
-  and are updated by hand. So are the Android platform levels in
-  `apps/android/gradle/libs.versions.toml` — they move in lockstep with the
+Dependabot has been removed; dependency and tool updates are manual.
+
+- Toolchain pins in `mise.toml` / `mise.lock`, Go modules, the Gradle/Android
+  dependency graph and lockfiles are updated by hand. Android platform levels
+  in `apps/android/gradle/libs.versions.toml` move in lockstep with the
   Android Gradle Plugin, never on their own.
-- `scripts/check_dependabot.py` validates the configuration against the
-  bundled schema. Run it with `make deps-lint`.
-- Pin runtime images by digest. Dependabot opens the pull request that moves
-  the digest; the tag and the digest move together.
+- `make outdated` is a human helper for spotting outdated dependencies; it is
+  not an automated update or a CI gate.
+- Pin runtime images by digest. When moving a digest, update its tag and
+  digest together.
 
 ## Definition of done
 
-A change is done when `make quality-check` passes and the relevant CI
-workflow is green.
+A change is done when `make quality-check` passes and the single `CI` workflow
+(`.github/workflows/ci.yml`) is green. The GitHub ruleset `main protection`
+still lists the old required check names; the owner must update it externally
+to match the current workflow before branch protection reflects this setup.
 
 <!-- SERENA:START -->
 

@@ -38,11 +38,13 @@ The cached rejection graph must remain reusable after every signing input is
 replaced with invalid values: credentials must not be configuration-cache inputs.
 The full check also assembles a signed minified APK with the same temporary key.
 `apksigner` verifies its signature/pin and `aapt2` checks its isolated identity
-and non-debuggable status. Android CI uploads the APK/JSON separately as
-`anve-signed-validation-apk`; the AAB artifact remains AAB/JSON only.
-The `signed-smoke` job downloads that run's APK and rechecks its signature,
-digest, source commit and inventory before installing on a disposable API 35
-emulator. It checks unauthenticated startup, background/resume, process
+and non-debuggable status. In the earlier workflow generation Android CI
+uploaded the APK/JSON separately as `anve-signed-validation-apk` and a
+`signed-smoke` job installed it on a disposable API 35 emulator; those CI jobs
+and artifacts no longer exist. The same checks remain available manually with
+`make android-release-check` and `make android-signed-smoke` on a local artifact
+directory. The local smoke command rechecks the APK's signature, digest, source
+commit and inventory before installing it on a disposable API 35 emulator. It checks unauthenticated startup, background/resume, process
 recreation, unavailable-provider sign-in and absence of active tracking, then
 cleans up the fixture. Retained results are sanitized JSON; raw UI XML/logcat
 are not artifacts. See [M8-D handoff](../release/m8d-owner-handoff.md).
@@ -57,24 +59,28 @@ It refuses physical/ambiguous/offline targets or an existing fixture install.
 Use `ANDROID_SERIAL=emulator-5554` to select among multiple connected targets;
 the QEMU check still applies. This is not a physical-device validation command.
 
-For startup diagnosis, the Android workflow can be dispatched manually with
-`fixture_run_id` pointing to a previous run's synthetic APK artifact and
-`fixture_source_commit` set to the full `sourceCommit` in that artifact's JSON
-(the CI test-merge commit, not automatically the PR head). This skips rebuilding
-and the debug suite, while preserving APK signature/digest/identity/inventory
-checks. The result records the artifact source and `smokeRunnerCommit`
-separately. The source override is refused outside `workflow_dispatch`.
-Ordinary PR/main runs still require the current checkout's exact source and run
-all jobs. A diagnostic dispatch cannot satisfy the production release gate,
-which requires successful exact-main **push** workflows. Failed synthetic CI
-startup runs retain allowlisted UI flags, exception types/static stack frames
-and a failure screenshot, never raw exception messages, XML or logcat.
+For startup diagnosis, `make android-signed-smoke` can be pointed at a previous
+run's synthetic APK/JSON through `SIGNED_SMOKE_ARTIFACT_DIR`; verify the full
+`sourceCommit` recorded in that artifact's JSON before use — it identifies the
+artifact's source, not necessarily the current checkout. This skips rebuilding
+and the debug suite while preserving APK signature/digest/identity/inventory
+checks. The former manual workflow dispatch with `fixture_run_id` /
+`fixture_source_commit` belonged to the earlier workflow generation; the
+automatic exact-commit push-workflow gate (`check_release_ci.py`) has been
+removed. A diagnostic smoke run cannot satisfy the production release gate:
+distribution remains manual, main-only and requires explicit release
+inputs/key/environment. Failed synthetic startup runs retain allowlisted UI
+flags, exception types/static stack frames and a failure screenshot, never raw
+exception messages, XML or logcat.
 
-The validation AAB and JSON digest/certificate record are uploaded by Android CI;
-they are not the production app and cannot verify any provider integration.
+The validation AAB and JSON digest/certificate record are produced by the local
+`make android-release-check`; CI now runs only the privacy and signed-smoke
+script tests. They are not the production app and cannot verify any provider
+integration.
 
-CI separately retains `anve-privacy-review`: resolved-coordinate reports and a
-sanitized candidate, even when drift fails the build. It contains no raw
+The local `make android-privacy-candidate` produces resolved-coordinate reports
+and a sanitized candidate (earlier CI runs retained these as
+`anve-privacy-review`), even when drift fails the build. It contains no raw
 manifest XML or client-key values. To review an intentional SDK, permission,
 component or source-policy change:
 
@@ -91,10 +97,12 @@ may also require an explicit parser mapping. Repeat the ordinary release gates.
 Do not bypass or automatically learn unexpected drift. The inventory includes
 module versions, so dependency-update PRs need this review too.
 
-`make quality-check` includes the shorter configuration check. Android CI runs
-the full signed-bundle check plus the existing debug and emulator suites.
-Expected rejected builds in negative checks are followed by an explicit overall
-success result; a failed assertion still fails the Make target and CI job.
+`make quality-check` includes `release-tooling-check`, which now runs only the
+privacy and signed-smoke script tests. The full signed-bundle check and the
+debug/emulator suites are local manual targets (`make android-release-check`,
+`make android-check`, `make android-signed-smoke`), not CI jobs. Expected
+rejected builds in negative checks are followed by an explicit overall success
+result; a failed assertion still fails the Make target and therefore CI.
 
 ## Production prerequisites
 
@@ -167,15 +175,14 @@ emulator URL are never substitutes for explicit production inputs.
 
 ## Build and review
 
-1. Wait for successful **Go** and **Android** push workflows on the intended
-   main commit. Run **Android distribution** manually from main with explicit
-   version inputs. Its gate refuses missing, stale, incomplete or unsuccessful
-   CI; a newer failed attempt cannot be hidden by an earlier pass.
-2. The workflow materializes the upload keystore in runner temporary storage,
-   exposes signing credentials only to the build step and runs without Gradle
-   configuration/build caches or a reusable daemon. Setup actions receive no
-   signing passwords. The key is removed by an `always()` cleanup step and is
-   absent from the artifact upload paths.
+1. Confirm the single `CI` workflow is green on the intended main commit
+   manually — the automatic exact-commit push-workflow gate no longer exists.
+   Run distribution manually from main with explicit version inputs, key and
+   environment; a newer failed attempt cannot be hidden by an earlier pass.
+2. Materialize the upload keystore in a private temporary location outside the
+   checkout, expose signing credentials only to the build step and build without
+   Gradle configuration/build caches or a reusable daemon. Remove the key on
+   success or failure and keep it out of archives and upload paths.
 3. Download the verified AAB and adjacent JSON record. Compare source commit,
    package/version, bundle SHA-256, upload-certificate fingerprint and the
    `nativeDebugSymbolsVerified` record with the intended release. The verifier
@@ -184,10 +191,11 @@ emulator URL are never substitutes for explicit production inputs.
    bundletool validates its format, and Java JAR verification consumes every
    content entry and requires the pinned signer. The JSON is a build record,
    **not an attestation or a reproducibility claim**.
-4. Archive the release record under the owner's retention policy; Actions
-   artifacts expire after seven days. Complete provider, physical-device,
-   privacy/Data Safety and permission-declaration evidence before any separate
-   store-publication decision. This workflow never uploads to a store.
+4. Archive the release record under the owner's retention policy; CI artifacts,
+   where retained from earlier runs, expire after seven days. Complete provider,
+   physical-device, privacy/Data Safety and permission-declaration evidence before
+   any separate store-publication decision. The local distribution tooling never
+   uploads to a store.
 
 ### Follow-up from the first internal test
 

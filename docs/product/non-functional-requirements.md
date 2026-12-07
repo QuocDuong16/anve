@@ -156,7 +156,7 @@ Mỗi mục gồm: định nghĩa, cách đo, và proposed target.
 - **Định nghĩa:** contract-first, module boundaries rõ, toolchain pin, tài liệu
   không trôi dạt khỏi code.
 - **Cách đo:** đã có ở M0 (Implemented): OpenAPI validation, toolchain drift
-  check, hai CI workflow độc lập, ADR.
+  check, một workflow CI duy nhất (`ci.yml`, chạy `make quality-check`), ADR.
 - **Proposed target:** mọi thay đổi API đi qua contract trước; documentation
   được cập nhật cùng change (đã là quy tắc AGENTS.md).
 

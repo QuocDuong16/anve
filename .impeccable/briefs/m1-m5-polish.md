@@ -81,5 +81,6 @@ After the recorded comp approval, implement all critique findings across affecte
 including semantic light/dark role contrast, 48dp touch target, dense-page
 hierarchy, and navigation. Use native Compose controls; no mockup raster ships.
 Validate source with repository Make targets, then verify rendered light/dark,
-large-text and interactions in GitHub Actions emulator. Report emulator and
+large-text and interactions on an emulator or device through the local manual
+targets; the consolidated `ci.yml` has no emulator job. Report emulator and
 physical-device evidence separately.

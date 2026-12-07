@@ -3,7 +3,7 @@
 ## Where versions live (do not memorize the numbers)
 
 - Go release, JDK (temurin), Gradle distribution, golangci-lint, govulncheck, gosec, actionlint: pinned in `mise.toml`, resolved by `mise.lock`. To bump: edit `mise.toml`, run `mise install`, commit the lock. Never bump in only one place.
-- Android/AGP/Kotlin/Compose versions: version catalog `apps/android/gradle/libs.versions.toml`. Platform levels (compileSdk/minSdk/targetSdk/buildTools) move in lockstep with AGP, never on their own; they are not Dependabot territory.
+- Android/AGP/Kotlin/Compose versions: version catalog `apps/android/gradle/libs.versions.toml`. Platform levels (compileSdk/minSdk/targetSdk/buildTools) move in lockstep with AGP, never on their own; there is no dependency bot and all bumps are manual.
 - The Android SDK itself is NOT managed by mise: CI installs it via `android-actions/setup-android@v4` (v3 is dead — it ran the removed `sdkmanager tools`), locally set `ANDROID_HOME` (Makefile default `~/Android/Sdk`).
 
 ## Non-obvious Android build facts
@@ -18,7 +18,7 @@
 - chi v5 for routing, pgx v5 (`pgxpool`) for PostgreSQL, `caarlos0/env/v11` for env config, testify for tests, `log/slog` with a JSON handler for all logging.
 - `github.com/google/uuid` for ids (v7 for sessions); `google.golang.org/api/idtoken` verifies Google ID tokens (audience = `AUTH_GOOGLE_CLIENT_ID`, fails closed when unset).
 - Build version is injected at link time (`-ldflags "-X main.version=..."`), falls back to the `VERSION` env var, then `"dev"`.
-- Database: PostgreSQL + PostGIS (extensions: `postgis`, `uuid-ossp`, `pg_trgm`). Runtime images are digest-pinned; Dependabot moves tag and digest together.
+- Database: PostgreSQL + PostGIS (extensions: `postgis`, `uuid-ossp`, `pg_trgm`). Runtime images are digest-pinned; tag and digest are bumped together by hand.
 - Integration tests beyond the migrator live in `internal/auth`, `internal/circles` and `internal/locations` (skipped without `TEST_DATABASE_URL`); CI's `database-integration` job runs those packages. Each test gets its own scratch database (`internal/testdb.Scratch`: CREATE DATABASE, apply real migrations, DROP ... WITH FORCE) because `go test` runs packages in parallel and shared tables + TRUNCATE deadlock.
 - Concurrency invariants worth knowing: refresh, redeem, circle creation and account deletion serialize on row locks. `DeleteUser` locks the USER row `FOR UPDATE` before owned circles; circle creation holds a FK `KEY SHARE` on that user row, so deletion either sees the committed circle or creation fails its FK (ADR 0005 §4). Owner-deletion vs invite-redemption and vs a competing circle-row holder can deadlock, so `DeleteUser`, `LeaveCircle` and `RedeemInvite` retry up to 3 times on PostgreSQL `40P01`/`40001` (`isDeadlock` in both stores). Deterministic tests use a test-only after-user-lock hook (`internal/auth/export_test.go`) and observed `pg_stat_activity` lock waits; do not reintroduce sleeps as ordering primitives.
 - Location ingestion locks in order: users `FOR SHARE` → sessions/devices `FOR SHARE` → membership `FOR SHARE`, then idempotent inserts. This serializes with consent updates, sign-out/device revocation and Circle leave. `internal/locations/export_test.go` exposes after-consent and after-device barriers; the race tests use those plus observed lock waits (consent revocation, device revocation). Duplicate `(user,eventId)` events are reported, not inserted.

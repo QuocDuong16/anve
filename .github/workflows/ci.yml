@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege by default; jobs widen only what they need.
+permissions:
+  contents: read
+
+# A new push to the same ref cancels the previous run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # mise loads the project config from the checkout without an interactive trust prompt.
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+jobs:
+  quality:
+    name: Quality gate (toolchain, Go, Android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # These mirror apps/android/gradle/libs.versions.toml. The toolchain pin
+      # check fails if they drift; CI installs exactly what the build asks for.
+      COMPILE_SDK: "37"
+      BUILD_TOOLS: "37.0.0"
+      # The platform package carries a minor suffix (android-37.0).
+      ANDROID_PLATFORM: "platforms;android-37.0"
+      ANDROID_NDK: "ndk;28.2.13676358"
+      # Android command-line tools release installed by setup-android.
+      CMDLINE_TOOLS_VERSION: "15859902"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchain from mise.toml
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache: true
+
+      - name: Restore Go module and build caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('apps/server/go.sum') }}
+          restore-keys: go-${{ runner.os }}-
+
+      - name: Restore Gradle caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/android/gradle/wrapper/gradle-wrapper.properties', 'apps/android/gradle/libs.versions.toml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # v4 skips the removed `sdkmanager tools` package that v3 still tried to
+      # install. The packages input is split on spaces by the action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          cmdline-tools-version: ${{ env.CMDLINE_TOOLS_VERSION }}
+          packages: platform-tools ${{ env.ANDROID_PLATFORM }} build-tools;${{ env.BUILD_TOOLS }} ${{ env.ANDROID_NDK }}
+
+      - name: Accept the Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Verify the Android SDK
+        run: |
+          platform_dir="${ANDROID_HOME}/platforms/${ANDROID_PLATFORM#platforms;}"
+          for directory in "${platform_dir}" "${ANDROID_HOME}/build-tools/${BUILD_TOOLS}" "${ANDROID_HOME}/platform-tools"; do
+            if [ ! -d "$directory" ]; then
+              echo "Android SDK package missing: $directory" >&2
+              exit 1
+            fi
+            echo "✓ $directory"
+          done
+
+      - name: Lint workflows
+        run: mise exec -- actionlint .github/workflows/*.yml
+
+      # The exact gate contributors run locally: pins, Go checks, Android
+      # lint/tests/build, contract/Compose validation and release tooling.
+      - name: Run quality gate
+        run: make quality-check
+
+  compose:
+    name: Compose config and deployment images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # The real .env.prod is intentionally untracked. These dummy values only
+      # satisfy the ${VAR:?} guards during config validation; none are secrets
+      # and nothing here is used at runtime.
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: anve
+      LISTEN_ADDR: 0.0.0.0:8080
+      ENVIRONMENT: production
+      AUTH_GOOGLE_CLIENT_ID: ci-only-client-id
+      API_DOMAIN: ci.example.invalid
+      HTTP_PORT: "24080"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate compose configuration
+        run: |
+          docker compose --project-directory . -f infra/docker/docker-compose.yml config --quiet
+          docker compose --project-directory . -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.prod.yml config --quiet
+
+      # Build only, nothing is pushed: a broken Dockerfile or a base image
+      # that stopped resolving fails the gate before a deploy does.
+      - name: Build deployment images
+        run: docker compose --project-directory . -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.prod.yml build postgres migrate api caddy

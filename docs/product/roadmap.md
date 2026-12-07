@@ -13,6 +13,12 @@
 - CI PASS chứng minh build/test/lint sạch. Bằng chứng hành vi Android trên thiết
   bị thật (nền, pin, reboot, OEM restrictions) phải được ghi riêng — CI không
   thay thế field validation.
+- CI hiện là một workflow duy nhất `.github/workflows/ci.yml` (tên `CI`) với job
+  `quality` (chạy `make quality-check`) và job `compose`. Các trích dẫn "Go/Android
+  CI", "exact-head CI", "sáu checks" hay job `database-integration` ở dưới là
+  bằng chứng của **thế hệ workflow cũ** (`go.yml`, `android.yml`,
+  `android-release.yml`), không phải trạng thái workflow hiện tại. Integration
+  test DB hiện chạy thủ công qua `make server-test-integration`.
 - Phụ thuộc giữa các milestone là thứ tự kỹ thuật bắt buộc, không phải thứ tự
   mong muốn.
 
@@ -34,7 +40,7 @@
 
 **Scope:** chứng minh nền tảng kỹ thuật end-to-end trước khi viết tính năng sản
 phẩm đầu tiên: Android build APK từ CLI, Go service trả `/healthz`, database từ
-một lệnh, CI kiểm tra độc lập hai ứng dụng (tham chiếu
+một lệnh, CI kiểm tra cả hai ứng dụng trong một quality gate (tham chiếu
 [ADR 0001](../adr/0001-modular-monorepo-foundation.md)).
 
 **Status: Implemented — Verified (mức nền tảng).**
@@ -42,12 +48,13 @@ một lệnh, CI kiểm tra độc lập hai ứng dụng (tham chiếu
 Bằng chứng đã xác minh:
 
 - CI xanh tại HEAD `de54074e1547630bc9656cf17703cf0100f2f3bb` (kiểm tra ngày
-  2026-10-25): workflow **Go** (gofmt, tidy, vet, golangci-lint, govulncheck,
-  test với race detector, build) và workflow **Android** (unit test, lint,
-  build debug APK + upload artifact).
-- Job **database-integration** trong CI chạy migrator integration test trên
-  PostgreSQL/PostGIS thật (service `postgis/postgis:17-3.6` pin bằng digest):
-  up → up → down → up, rollback migration lỗi, kiểm tra extensions.
+  2026-10-25) — bằng chứng của thế hệ workflow cũ: workflow **Go** (gofmt, tidy,
+  vet, golangci-lint, govulncheck, test với race detector, build) và workflow
+  **Android** (unit test, lint, build debug APK + upload artifact).
+- Job **database-integration** trong CI thế hệ cũ chạy migrator integration test
+  trên PostgreSQL/PostGIS thật (service `postgis/postgis:17-3.6` pin bằng digest):
+  up → up → down → up, rollback migration lỗi, kiểm tra extensions. Hiện test này
+  chạy thủ công qua `make server-test-integration`.
 - **Runtime smoke test full Docker Compose stack — đã xác minh ngày 2026-10-25**
   (trước đó chưa được kiểm tra trong review): `make docker-up-dev` → postgres
   healthy → migrate one-shot chạy xong → `GET /healthz`, `GET /readyz`,
@@ -63,7 +70,7 @@ Còn thiếu (chặn việc coi M0 là "hoàn thành tuyệt đối"):
 - Chưa có bất kỳ tính năng sản phẩm nào (đúng theo kế hoạch — không phải thiếu sót).
 
 **Exit criteria M0:** ✅ Android build từ CLI · ✅ Go `/healthz` · ✅ database từ
-một lệnh · ✅ CI độc lập hai ứng dụng · ✅ smoke test stack. (Mức "nền tảng đã
+một lệnh · ✅ CI kiểm tra hai ứng dụng (thế hệ workflow cũ) · ✅ smoke test stack. (Mức "nền tảng đã
 xác minh"; field validation là nội dung thường trực của các milestone sau.)
 
 ## M1 — Authentication, device identity, privacy foundation
@@ -81,7 +88,8 @@ Bằng chứng đã xác minh (chi tiết ở [`../implementation/progress.md`](
   PostgreSQL/PostGIS thật: đăng nhập/rotation (đúng 1 winner khi refresh
   đồng thời), thu hồi phiên tức thì, cross-user device isolation (BOLA),
   predicate hết hạn, cascade xóa tài khoản, audit row sống sót sau xóa —
-  chạy trong CI job `database-integration`.
+  trước đây chạy trong CI job `database-integration` của thế hệ workflow cũ;
+  hiện chạy thủ công qua `make server-test-integration`.
 - Consent switch (mặc định TẮT) + audit trong cùng transaction — có test.
 - Smoke test runtime trên Compose stack local (2026-10-25): sign-in → me →
   consent → devices → refresh (token cũ chết ngay) → 401 envelope.
@@ -129,8 +137,9 @@ bất biến one-circle-per-user bằng unique index; `internal/circles` thực 
 authorization ở tầng store (outsider → 404, member thiếu role → 403); invite
 single-use hết hạn 48h, redeem atomic (FOR UPDATE, đúng 1 winner khi đồng thời
 — có test); chủ nhóm rời nhóm phải dissolve tường minh (cascade toàn bộ);
-tham gia KHÔNG tự bật chia sẻ vị trí. Integration tests chạy trong CI
-(`database-integration`), smoke test HTTP trên stack local. Android: tab Nhóm
+tham gia KHÔNG tự bật chia sẻ vị trí. Integration tests trước đây chạy trong job
+`database-integration` của thế hệ workflow cũ, hiện chạy thủ công qua
+`make server-test-integration`; smoke test HTTP trên stack local. Android: tab Nhóm
 với tạo/tham gia bằng mã mời, thành viên, mã mời (chủ nhóm), rời/giải tán;
 `make android-check` xanh.
 
@@ -262,8 +271,9 @@ báo; không có tọa độ trong FCM payload.
 M7-A triển khai trang Diagnostics (Tổng quan/Chi tiết), báo cáo allowlist do
 người dùng chủ động xuất, kiểm thử owner isolation và nền tảng validation.
 Quy trình và các mức bằng chứng: [tracking validation](../implementation/tracking-validation.md).
-Go/Android CI và 19 tests trên emulator đã PASS tại `c2854d2`, kèm 11 ảnh native
-dùng dữ liệu tổng hợp. Bản sửa tương phản cũng qua Go/Android CI trên `91cbb7c`.
+Go/Android CI (thế hệ workflow cũ) và 19 tests trên emulator đã PASS tại
+`c2854d2`, kèm 11 ảnh native dùng dữ liệu tổng hợp. Bản sửa tương phản cũng qua
+Go/Android CI thế hệ cũ trên `91cbb7c`.
 Finish review yêu cầu recapture đúng khung comp; formal Impeccable review còn mở.
 GPS/pin/OEM vẫn cần
 điện thoại vật lý. Toàn bộ M7 chưa hoàn tất. Safe Journey (M7-B) đã triển khai
@@ -301,9 +311,11 @@ hạng mục thực địa M7 còn thiếu. Phạm vi, inventory và exit eviden
 [M8 readiness](../implementation/m8-release-readiness.md).
 
 M8-B đã merge qua [PR #18](https://github.com/QuocDuong16/anve/pull/18)
-(`67eaf03`, exact-head CI xanh):
+(`67eaf03`, exact-head CI xanh trong thế hệ workflow cũ — cơ chế gate
+exact-commit đã bị gỡ):
 cổng cấu hình/chữ ký Android, AAB kiểm chứng bằng khóa
-tạm với package riêng và workflow tạo AAB production thủ công từ main. Kiểm
+tạm với package riêng và phân phối production thủ công, chỉ từ main, với
+input/khóa/môi trường release tường minh. Kiểm
 chứng provider, khóa thật, chính sách môi trường release và phát hành store
 vẫn còn mở; xem [quy trình release](../operations/android-release.md).
 

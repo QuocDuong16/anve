@@ -2,6 +2,9 @@
 
 Follow-up to PR #21 on `codex/profile-and-email-invitations`. The owner asked
 for a requirements-to-source audit and implementation of remaining features.
+Hosted Go/Android CI runs cited as evidence below come from the earlier
+two-workflow generation (`go.yml`/`android.yml`), before CI was consolidated
+into `.github/workflows/ci.yml`.
 The audit confirmed that renaming exists, but profile pictures are initials
 only; notification signals cover SOS/Places/Journeys, but not invitations.
 

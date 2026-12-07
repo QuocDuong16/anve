@@ -251,8 +251,10 @@ Các ranh giới tin cậy và biện pháp tương ứng:
   conditional polling, freshness and map key behavior — [ADR 0008](../adr/0008-m4-polling-confidence-and-map.md).
 - Custom migrator (không golang-migrate), advisory lock, transaction per file,
   bookkeeping table `schema_migrations` do migrator sở hữu — Implemented, có
-  integration test trong CI.
-- Runtime images pin bằng digest; Dependabot nâng tag + digest cùng nhau.
+  integration test chạy thủ công qua `make server-test-integration` (không nằm
+  trong `make quality-check` của CI).
+- Runtime images pin bằng digest; tag và digest được nâng tay cùng nhau (không
+  còn Dependabot).
 - Toolchain pin qua `mise.toml`/`mise.lock` với drift check.
 
 ## 7. Các quyết định kỹ thuật chưa chốt

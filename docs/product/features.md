@@ -15,9 +15,9 @@ Các thành phần sau **Implemented** và được CI xác nhận (chi tiết �
 
 - Splash screen hiển thị wordmark “AnVề”, tagline và phiên bản build (JVM unit test).
 - Go API server (chi): `GET /healthz`, `GET /readyz`, `GET /api/v1/version` — đúng theo [`packages/api-contracts/openapi.yaml`](../../packages/api-contracts/openapi.yaml).
-- Custom migration runner (`cmd/migrate`): transaction từng file, advisory lock, rollback; integration test chạy trên PostgreSQL/PostGIS thật trong CI.
+- Custom migration runner (`cmd/migrate`): transaction từng file, advisory lock, rollback; integration test chạy trên PostgreSQL/PostGIS thật qua `make server-test-integration` (không nằm trong `make quality-check` của CI).
 - Migration `0001_extensions`: `postgis`, `uuid-ossp`, `pg_trgm`.
-- Local stack Docker Compose (postgres/postgis + migrate + api), toolchain pin qua mise, hai workflow CI độc lập (Go, Android).
+- Local stack Docker Compose (postgres/postgis + migrate + api), toolchain pin qua mise, một workflow CI duy nhất (`ci.yml`, job quality gate và compose).
 - Android backup/transfer rules loại trừ `sharedpref`, `database` và `file/datastore` (nơi lưu session blob đã mã hóa và installation id).
 
 ### 1b. Authentication, thiết bị & privacy foundation — M1

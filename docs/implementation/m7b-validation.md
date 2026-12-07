@@ -3,7 +3,9 @@
 Status: Implemented — Automated Verified at `bcde472`; native correction
 review resolved and final native rendering accepted by the user. The formal
 portal remains pending under an explicit completion exception. No physical device,
-real Firebase, GPS, battery or OEM results are claimed.
+real Firebase, GPS, battery or OEM results are claimed. Hosted CI runs cited
+below are historical evidence from the earlier Go/Android workflow generation,
+before consolidation into `.github/workflows/ci.yml`.
 
 ## Decisions and design
 

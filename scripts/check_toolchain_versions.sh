@@ -43,9 +43,8 @@ elif [[ "$mise_go" != "$gomod_go" ]]; then
 fi
 
 # The builder image carries the Go release the binary is compiled with, so it
-# has to agree with the toolchain pin. Dependabot can move the image tag, and
-# this guard is what keeps that bump from silently changing the Go version the
-# server is built with.
+# has to agree with the toolchain pin. This guard keeps a manual image-tag bump
+# from silently changing the Go version the server is built with.
 if [[ -z "$dockerfile_go" ]]; then
     fail 'apps/server/Dockerfile: missing golang base image pin'
 elif [[ "$mise_go" != "$dockerfile_go" ]]; then
@@ -90,18 +89,18 @@ fi
 # in the workflow, so they must match the ones the Gradle build asks for.
 toml_compile_sdk="$(extract apps/android/gradle/libs.versions.toml 'compileSdk = "([^"]+)"')"
 toml_build_tools="$(extract apps/android/gradle/libs.versions.toml 'buildTools = "([^"]+)"')"
-workflow_compile_sdk="$(extract .github/workflows/android.yml 'COMPILE_SDK: "([^"]+)"')"
-workflow_build_tools="$(extract .github/workflows/android.yml 'BUILD_TOOLS: "([^"]+)"')"
-workflow_platform="$(extract .github/workflows/android.yml 'ANDROID_PLATFORM: "([^"]+)"')"
+workflow_compile_sdk="$(extract .github/workflows/ci.yml 'COMPILE_SDK: "([^"]+)"')"
+workflow_build_tools="$(extract .github/workflows/ci.yml 'BUILD_TOOLS: "([^"]+)"')"
+workflow_platform="$(extract .github/workflows/ci.yml 'ANDROID_PLATFORM: "([^"]+)"')"
 toml_ndk="$(extract apps/android/gradle/libs.versions.toml 'ndk = "([^"]+)"')"
-workflow_ndk="$(extract .github/workflows/android.yml 'ANDROID_NDK: "ndk;([^"]+)"')"
+workflow_ndk="$(extract .github/workflows/ci.yml 'ANDROID_NDK: "ndk;([^"]+)"')"
 
 if [[ -z "$toml_compile_sdk" ]]; then
     fail 'apps/android/gradle/libs.versions.toml: missing compileSdk pin'
 elif [[ -z "$workflow_compile_sdk" ]]; then
-    fail '.github/workflows/android.yml: missing COMPILE_SDK pin'
+    fail '.github/workflows/ci.yml: missing COMPILE_SDK pin'
 elif [[ "$toml_compile_sdk" != "$workflow_compile_sdk" ]]; then
-    fail "compileSdk pins disagree: libs.versions.toml=$toml_compile_sdk android.yml=$workflow_compile_sdk"
+    fail "compileSdk pins disagree: libs.versions.toml=$toml_compile_sdk ci.yml=$workflow_compile_sdk"
 fi
 
 if [[ -z "$toml_ndk" ]]; then
@@ -111,43 +110,26 @@ elif ! grep -Eq '^\s*ndkVersion = libs\.versions\.ndk\.get\(\)$' apps/android/ap
 fi
 
 if [[ -z "$workflow_ndk" ]]; then
-    fail '.github/workflows/android.yml: missing ANDROID_NDK pin'
+    fail '.github/workflows/ci.yml: missing ANDROID_NDK pin'
 elif [[ "$toml_ndk" != "$workflow_ndk" ]]; then
-    fail "NDK pins disagree: libs.versions.toml=$toml_ndk android.yml=$workflow_ndk"
+    fail "NDK pins disagree: libs.versions.toml=$toml_ndk ci.yml=$workflow_ndk"
 fi
 
 if [[ -z "$toml_build_tools" ]]; then
     fail 'apps/android/gradle/libs.versions.toml: missing buildTools pin'
 elif [[ -z "$workflow_build_tools" ]]; then
-    fail '.github/workflows/android.yml: missing BUILD_TOOLS pin'
+    fail '.github/workflows/ci.yml: missing BUILD_TOOLS pin'
 elif [[ "$toml_build_tools" != "$workflow_build_tools" ]]; then
-    fail "buildTools pins disagree: libs.versions.toml=$toml_build_tools android.yml=$workflow_build_tools"
+    fail "buildTools pins disagree: libs.versions.toml=$toml_build_tools ci.yml=$workflow_build_tools"
 fi
 
 # The platform package carries a minor suffix (android-37.0), so it cannot be
 # derived from the API level alone. It still has to name the same API level.
 if [[ -z "$workflow_platform" ]]; then
-    fail '.github/workflows/android.yml: missing ANDROID_PLATFORM pin'
+    fail '.github/workflows/ci.yml: missing ANDROID_PLATFORM pin'
 elif [[ "$workflow_platform" != "platforms;android-${toml_compile_sdk}."* ]]; then
     fail "ANDROID_PLATFORM '$workflow_platform' does not match compileSdk $toml_compile_sdk"
 fi
-
-# The manual distribution job must use the same SDK and command-line tools as
-# the regression workflow, with platform/build versions still sourced from TOML.
-workflow_cmdline="$(extract .github/workflows/android.yml 'CMDLINE_TOOLS_VERSION: "([^"]+)"')"
-for key in COMPILE_SDK BUILD_TOOLS ANDROID_PLATFORM ANDROID_NDK CMDLINE_TOOLS_VERSION; do
-    case "$key" in
-        COMPILE_SDK) expected="$toml_compile_sdk" ;;
-        BUILD_TOOLS) expected="$toml_build_tools" ;;
-        ANDROID_PLATFORM) expected="$workflow_platform" ;;
-        ANDROID_NDK) expected="ndk;$toml_ndk" ;;
-        CMDLINE_TOOLS_VERSION) expected="$workflow_cmdline" ;;
-    esac
-    release_value="$(extract .github/workflows/android-release.yml "$key: \"([^\"]+)\"")"
-    if [[ -z "$release_value" || -z "$expected" || "$release_value" != "$expected" ]]; then
-        fail "Android distribution $key pin disagrees with the regression toolchain"
-    fi
-done
 
 # ─── Report ──────────────────────────────────────────────────────────────────
 if ((${#violations[@]} > 0)); then

@@ -264,11 +264,13 @@ or platform lifecycle behavior. Record those separately when observed.
 
 ## Automated emulator checks
 
-The Android workflow provisions a headless API 35 Google APIs x86_64 emulator
-with KVM, disables animations and runs `make android-instrumentation` with a
-bounded timeout. The History UI tests use fake test-only data and require no
-Maps key, backend or real location; a separate Activity test exercises
-background/resume. `make android-test-build` compiles the instrumentation APK
+In the earlier workflow generation, a dedicated Android job provisioned a
+headless API 35 Google APIs x86_64 emulator with KVM, disabled animations and
+ran `make android-instrumentation` with a bounded timeout; that job no longer
+exists. The same suite is available through the local manual targets: start a
+compatible headless emulator/device and run `make android-instrumentation`.
+The History UI tests use fake test-only data and require no Maps key, backend or
+real location; a separate Activity test exercises background/resume. `make android-test-build` compiles the instrumentation APK
 without starting an emulator. To run the tests locally, start a compatible
 emulator or connect a device, verify `adb devices -l`, then run
 `make android-instrumentation`. A compiled APK alone is not a test result.

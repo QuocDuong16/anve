@@ -21,8 +21,8 @@ plugins {
     alias(libs.plugins.dependency.updates)
 }
 
-// Pre-release candidates are information, not upgrade targets: Dependabot only
-// opens stable bumps, and the report should reflect what we can actually adopt.
+// Pre-release candidates are information, not upgrade targets: dependency
+// bumps are applied by hand, so the report reflects what we can actually adopt.
 fun isNonStable(version: String): Boolean =
     Regex("(?i)(alpha|beta|rc|preview|dev|earlier)").containsMatchIn(version)
 

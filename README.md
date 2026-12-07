@@ -1,7 +1,6 @@
 # AnVề
 
-[![Go](https://github.com/QuocDuong16/anve/actions/workflows/go.yml/badge.svg)](https://github.com/QuocDuong16/anve/actions/workflows/go.yml)
-[![Android](https://github.com/QuocDuong16/anve/actions/workflows/android.yml/badge.svg)](https://github.com/QuocDuong16/anve/actions/workflows/android.yml)
+[![CI](https://github.com/QuocDuong16/anve/actions/workflows/ci.yml/badge.svg)](https://github.com/QuocDuong16/anve/actions/workflows/ci.yml)
 
 > **Đường về nhà, gần hơn mỗi ngày.**
 
@@ -239,7 +238,7 @@ anve/
 │   ├── adr/              # Architecture decision records (0001–0017)
 │   └── screenshots/
 ├── scripts/              # Repository quality, release & compose checks
-├── .github/workflows/    # CI (Go, Android, release workflows)
+├── .github/workflows/    # Single CI workflow (quality gate + compose config/images)
 ├── DESIGN.md             # Warm Tactile Minimalism design system
 ├── PRODUCT.md            # Product context summary
 ├── Makefile              # Mọi development task
@@ -261,27 +260,33 @@ resolve kèm checksum. Máy dev và CI runner cài đúng cùng một bộ tool;
 `scripts/check_toolchain_versions.sh` (chạy qua `make toolchain-check`) làm fail
 build khi một version xuất hiện ở nhiều nơi nhưng lệch nhau.
 
-Dependabot quản lý 5 ecosystem (`gomod`, `gradle`, `github-actions`,
-`docker-compose`, `docker`), group các update minor/patch; các pin mise và
-Android platform levels được cập nhật tay. `scripts/check_dependabot.py` (chạy
-qua `make deps-lint`) validate cấu hình với schema của Dependabot. Runtime
-images được pin bằng digest; Dependabot mở PR nâng tag và digest cùng nhau.
+Dependabot đã bị gỡ; dependency và tool được cập nhật thủ công. Các pin trong
+`mise.toml` / `mise.lock`, module Go, graph dependency Gradle/Android và
+lockfile được nâng bằng tay; Android platform levels trong
+`apps/android/gradle/libs.versions.toml` đi cùng Android Gradle Plugin, không
+tự nâng riêng. `make outdated` chỉ là công cụ hỗ trợ cho người dev để nhìn
+dependency cũ, không phải update tự động hay gate CI. Runtime image được pin
+bằng digest; khi nâng digest thì nâng tag và digest cùng nhau.
 
 ## Testing & CI
 
-Hai workflow độc lập chạy trên mọi pull request và push lên `main`:
+Một workflow duy nhất `.github/workflows/ci.yml` (tên `CI`) chạy trên mọi pull
+request, push lên `main` và `workflow_dispatch`, gồm hai job:
 
-- **Go** — format, tidy, vet, golangci-lint, govulncheck, test với race
-  detector, build và `server-observability-smoke`; job chạy migrator & store
-  integration test trên PostgreSQL/PostGIS thật; job kiểm tra OpenAPI
-  contract, workflow `actionlint`, `compose-lint` và Dependabot config.
-- **Android** — unit test, lint, build debug APK, kiểm tra release/privacy
-  baseline (`releaseValidation` AAB/APK bằng khóa tạm + kiểm tra drift SDK/quyền)
-  và smoke test signed fixture trên emulator.
+- **Quality gate (toolchain, Go, Android)** (`quality`) — cài toolchain từ mise,
+  setup Android SDK và cache, chạy `actionlint` cho workflow, rồi chạy đúng
+  `make quality-check` (format/tidy/vet/lint/govulncheck/test/build Go, unit
+  test/lint/build Android, OpenAPI, compose-lint và release tooling check).
+- **Compose config and deployment images** (`compose`) — validate cấu hình
+  compose với biến env giả và build image deploy; job này không push và không
+  khởi chạy container.
 
 Lưu ý: CI PASS chứng minh build/test/lint sạch, **không** chứng minh hành vi
 tính năng Android trên điện thoại thật — bằng chứng on-device được ghi nhận
 riêng trong [`docs/product/roadmap.md`](docs/product/roadmap.md) khi có.
+
+Ruleset `main protection` trên GitHub vẫn liệt kê tên required check cũ; chủ
+repo cần cập nhật ruleset đó bên ngoài repo để khớp với workflow hiện tại.
 
 ## License
 

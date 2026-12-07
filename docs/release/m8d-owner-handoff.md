@@ -32,9 +32,11 @@ verifies the APK and certificate pin; `aapt2` checks the isolated package and
 fixture version. The APK/record have a separate artifact path from the original
 AAB/record. The upload key remains temporary and is never uploaded.
 
-Android CI consumes only the current run's `anve-signed-validation-apk` artifact.
-It recomputes the APK digest, signature, identity, source commit and inventory
-digest before installing. `make android-signed-smoke` requires an explicit
+In the earlier workflow generation, the `signed-smoke` CI job consumed only
+that run's `anve-signed-validation-apk` artifact; that job no longer exists.
+The local `make android-signed-smoke` now verifies an explicitly supplied
+artifact directory, recomputing the APK digest, signature, identity, source
+commit and inventory digest before installing. `make android-signed-smoke` requires an explicit
 disposable-emulator opt-in, selects one online emulator and verifies its QEMU
 property. It refuses an existing fixture installation and never targets the
 production package. All device commands use the selected serial.
@@ -43,11 +45,11 @@ The runtime scenarios are fresh launch to the unavailable-provider sign-in
 state, background/resume (waiting for Launcher after Home before relaunching)
 and force-stop/relaunch. Each checks sign-in content,
 the absence of the development-login controls and no active tracking service.
-Cleanup removes the fixture even after a runtime failure. CI retains a small
-JSON result with digests, API/ABI, individual outcomes and cleanup status; failed
-Actions runs also retain a screenshot of the fresh unauthenticated synthetic
-fixture, allowlisted UI-presence flags and exception types/static stack frames
-for diagnosis. Raw exception messages,
+Cleanup removes the fixture even after a runtime failure. The smoke command
+writes a small JSON result with digests, API/ABI, individual outcomes and cleanup
+status; earlier Actions runs also retained a screenshot of the fresh
+unauthenticated synthetic fixture, allowlisted UI-presence flags and exception
+types/static stack frames for diagnosis. Raw exception messages,
 UI XML/logcat are not artifacts. Tooling tests cover unexpected signers/identity,
 untrusted records, physical/ambiguous targets, existing app data and cleanup.
 
@@ -67,10 +69,13 @@ and explicitly marks the SOS state enum. This preserves persisted JSON names
 without disabling minification. Passing JVM/build/debug tests alone did not
 exercise this boundary; signed startup must pass after the fix.
 
-Manual diagnostic dispatches can reuse a previous run's synthetic APK with an
-explicit artifact source commit; the report keeps `smokeRunnerCommit` separately.
-They skip rebuild/debug jobs and are never release-gate evidence. Normal PR/main
-runs bind to their current source and still execute the full workflow.
+A local diagnostic smoke run can reuse a previous run's synthetic APK through
+`SIGNED_SMOKE_ARTIFACT_DIR`; verify the full `sourceCommit` recorded in that
+artifact's JSON before use. This skips rebuilding and debug jobs and is never
+release-gate evidence. The former manual workflow dispatch with an explicit
+artifact source commit belonged to the earlier workflow generation; the
+automatic exact-commit push-workflow gate has been removed. Distribution remains
+manual, main-only and requires explicit release inputs/key/environment.
 
 ## Play App Signing handoff
 

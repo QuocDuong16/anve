@@ -27,14 +27,14 @@ Everything goes through the Makefile from the repo root; `make help` is the defa
 
 ## Android checks
 
-- `make android-ui-rules-check` — run `scripts/test_android_ui_rules.py` and `scripts/check_android_ui_rules.py` (enforces AI Slop, Play/Insets/keyed-Lazy-items, Accessibility/200% font scale, and 3-mode `@Preview` rules; also runs in `android.yml`).
+- `make android-ui-rules-check` — run `scripts/test_android_ui_rules.py` and `scripts/check_android_ui_rules.py` (enforces AI Slop, Play/Insets/keyed-Lazy-items, Accessibility/200% font scale, and 3-mode `@Preview` rules; also runs in `ci.yml`).
 - `make android-check` — `android-ui-rules-check` + `lintDebug` + `testDebugUnitTest` + `assembleDebug`.
 - `make android-clean`; `make clean` also removes `apps/server/bin`.
 
-## Contracts & dependency config
+## Contracts & dependencies
 
 - `make contracts-lint` — validate `packages/api-contracts/openapi.yaml` parses (needs python3 + PyYAML).
-- `make deps-lint` — validate `.github/dependabot.yml` against the bundled schema.
+- `make outdated` — opt-in report of newer Go, Android and mise-pinned tool versions; there is no dependency bot, so all bumps are applied by hand.
 
 ## Outside make
 

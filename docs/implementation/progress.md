@@ -4,7 +4,10 @@
 > verified, what is in flight, and the next concrete tasks. Status labels
 > follow the product taxonomy (`docs/product/overview.md#7`); "Verified"
 > always names the evidence. Never mark a milestone done from documentation
-> alone.
+> alone. Historical "Go/Android CI", "main CI" and "exact-head CI" evidence
+> cited below comes from the earlier two-workflow generation
+> (`go.yml`/`android.yml`/`android-release.yml`); CI is now a single
+> `.github/workflows/ci.yml`.
 
 Last updated: 2026-11-13 (profile/email implementation; PR #21 remains unmerged).
 
@@ -72,14 +75,14 @@ audit are separate gates.
 M8-B merged via PR #18 as `67eaf03ec5715fa28b2557836ec6138b2e6e3d3d` after
 all six checks passed on `6d66037`. It adds explicit production API/client/version inputs, an external upload
 key and certificate pin, a minified signed-validation variant with a separate
-package and ephemeral key, and AAB format/signature verification. Android CI
-runs signed fixture and tamper-rejection checks; the manual main-only release
-workflow requires exact-main Go/Android CI and owner-managed environment
-configuration. It uploads only the verified AAB and digest/certificate record,
-never a keystore, and never publishes to a store. See [M8 readiness](m8-release-readiness.md),
+package and ephemeral key, and AAB format/signature verification. Local release
+tooling runs signed fixture and tamper-rejection checks; distribution is a
+manual, main-only operation with explicit release inputs/key/environment and no
+automatic exact-commit push-workflow gate. It uploads only the verified AAB and
+digest/certificate record, never a keystore, and never publishes to a store. See [M8 readiness](m8-release-readiness.md),
 ADR 0014 and the [release procedure](../operations/android-release.md). Local `make quality-check` passed (306 Android JVM tests, lint/debug build,
 build-logic tests and release configuration/resource checks); exact-change
-signed AAB/emulator CI is tracked in [PR #18](https://github.com/QuocDuong16/anve/pull/18).
+signed AAB/emulator CI from the earlier workflow generation is tracked in [PR #18](https://github.com/QuocDuong16/anve/pull/18).
 No real signing/provider/device validation is claimed.
 
 M8-C implements a reviewed Android inventory (207 resolved module coordinates,
@@ -129,8 +132,9 @@ field validation and M8 readiness are not claimed.
 - Tests: unit (service + handlers over in-memory store mirroring PG
   semantics) and PostGIS integration (sign-in/supersession, rotation race
   single winner, cross-user device isolation, expiry predicate, cascade
-  delete, audit survival) — the latter run in CI's database-integration
-  job and locally via `make server-test-integration`.
+  delete, audit survival) — the latter ran in the earlier generation's
+  `database-integration` CI job and now runs locally via
+  `make server-test-integration`.
 - Runtime smoke (2026-10-25, local Compose stack): dev sign-in → me →
   consent toggle → device list (current session flagged) → refresh
   rotation (old access token immediately rejected) → 401 envelope with
@@ -329,8 +333,9 @@ Verification levels for this pass:
   no M4 read API, map, or WebSocket was implemented.
 - Local verification (2026-10-27): Android JVM `179/179` passed; full
   `make quality-check` passed (toolchain, Go format/tidy/vet/lint/
-  govulncheck/tests/build, Android lint/tests/debug APK, OpenAPI, Dependabot
-  and Compose checks); `make android-release` passed with minification; and
+  govulncheck/tests/build, Android lint/tests/debug APK, OpenAPI and Compose
+  checks). Dependency updates are manual, with `make outdated` as a human helper.
+  `make android-release` passed with minification; and
   `make server-test-integration` passed the Go race-enabled migration,
   PostgreSQL/PostGIS auth, circle and location suites. Android lint reported
   0 errors and 11 warnings, including the guarded API 29 background-permission

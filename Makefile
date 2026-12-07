@@ -13,7 +13,7 @@
 	migrate-up-dev migrate-down-dev \
 	server-run server-build server-observability-smoke server-test server-test-race server-test-integration server-history-plan server-fix server-lint server-check \
 	android-sdk-check android-build android-test android-lint android-ui-rules-check android-check android-release android-release-config-check android-release-check android-signed-smoke android-privacy-candidate android-distribution android-test-build android-instrumentation android-validation-avd android-emulator-validation android-ui-captures tracking-validation android-clean \
-	contracts-lint deps-lint release-tooling-check \
+	contracts-lint release-tooling-check \
 	outdated server-outdated android-outdated toolchain-outdated \
 	quality-check
 
@@ -222,15 +222,9 @@ contracts-lint: ## Validate the OpenAPI contract
 	@command -v python3 >/dev/null 2>&1 || { echo "python3 is required to validate the OpenAPI contract." >&2; exit 1; }
 	python3 -c "import sys, yaml; yaml.safe_load(open('packages/api-contracts/openapi.yaml')); print('OpenAPI contract parses as YAML.')"
 
-release-tooling-check: ## Check the exact-commit distribution CI gate
-	python3 -m unittest discover -s scripts -p 'test_release_ci.py'
+release-tooling-check: ## Check the release tooling scripts
 	python3 -m unittest discover -s scripts -p 'test_android_privacy.py'
 	python3 -m unittest discover -s scripts -p 'test_android_signed_smoke.py'
-
-##@ Dependency automation
-deps-lint: ## Validate the Dependabot configuration against its schema
-	@command -v python3 >/dev/null 2>&1 || { echo "python3 is required to validate the Dependabot configuration." >&2; exit 1; }
-	python3 scripts/check_dependabot.py
 
 ##@ Dependency maintenance
 # Reports query upstream registries, so they are opt-in rather than CI gates.
@@ -254,7 +248,7 @@ toolchain-outdated: ## List newer versions of the mise-pinned tools
 	mise outdated --bump
 
 ##@ Quality gate
-quality-check: toolchain-check server-check server-observability-smoke android-check android-release-config-check release-tooling-check contracts-lint deps-lint compose-lint ## Run the full CI quality gate
+quality-check: toolchain-check server-check server-observability-smoke android-check android-release-config-check release-tooling-check contracts-lint compose-lint ## Run the full CI quality gate
 
 ##@ Cleanup
 clean: android-clean ## Remove all generated build outputs
