@@ -105,7 +105,7 @@ flowchart LR
 | Tầng | Công nghệ |
 | --- | --- |
 | Android | Kotlin, Jetpack Compose, Maps Compose, Fused Location Provider, Room, WorkManager, Firebase Cloud Messaging, Play App Update |
-| Backend | Go 1.27.4, chi router, pgx, PostgreSQL + PostGIS (location ingestion, retention & event evaluation) |
+| Backend | Go 1.27.5, chi router, pgx, PostgreSQL + PostGIS (location ingestion, retention & event evaluation) |
 | Contracts & Privacy | OpenAPI (`packages/api-contracts/openapi.yaml` — đổi contract trước handler), Android privacy baseline (`packages/privacy/`) |
 | Hạ tầng dev & prod | Docker Compose (postgres/postgis + migrate + api + Caddy HTTP origin), GitHub Actions, mise |
 
@@ -173,7 +173,7 @@ Chi tiết exit criteria và bằng chứng xác minh của từng mốc:
 | mise | ≥ 2026 | Cài mọi toolchain pin: https://mise.jdx.dev |
 | Docker | ≥ 24 | Chạy PostgreSQL/PostGIS stack |
 | JDK | 25 | Cài qua mise (`temurin-25.0.5.1+2.0.LTS`) |
-| Go | 1.27.4 | Cài qua mise |
+| Go | 1.27.5 | Cài qua mise |
 | Android SDK | API 37 | Đặt `ANDROID_HOME`; không quản lý qua mise |
 
 ### Khởi động nhanh
