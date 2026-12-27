@@ -75,6 +75,7 @@ ksp {
 android {
     namespace = "com.anve.app"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
     // Pinned explicitly: AGP would otherwise pick its own default, which CI
     // would then have to guess when installing the Android SDK.
     buildToolsVersion = libs.versions.buildTools.get()

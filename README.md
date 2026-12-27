@@ -174,7 +174,7 @@ Chi tiết exit criteria và bằng chứng xác minh của từng mốc:
 | Docker | ≥ 24 | Chạy PostgreSQL/PostGIS stack |
 | JDK | 25 | Cài qua mise (`temurin-25.0.5.1+2.0.LTS`) |
 | Go | 1.27.5 | Cài qua mise |
-| Android SDK | API 37 | Đặt `ANDROID_HOME`; không quản lý qua mise |
+| Android SDK | API 37.2 (compile), 37 (target) | Đặt `ANDROID_HOME`; không quản lý qua mise |
 
 ### Khởi động nhanh
 

@@ -88,6 +88,7 @@ fi
 # CI installs the Android platform and build tools from the versions declared
 # in the workflow, so they must match the ones the Gradle build asks for.
 toml_compile_sdk="$(extract apps/android/gradle/libs.versions.toml 'compileSdk = "([^"]+)"')"
+toml_compile_sdk_minor="$(extract apps/android/gradle/libs.versions.toml 'compileSdkMinor = "([^"]+)"')"
 toml_build_tools="$(extract apps/android/gradle/libs.versions.toml 'buildTools = "([^"]+)"')"
 workflow_compile_sdk="$(extract .github/workflows/ci.yml 'COMPILE_SDK: "([^"]+)"')"
 workflow_build_tools="$(extract .github/workflows/ci.yml 'BUILD_TOOLS: "([^"]+)"')"
@@ -123,12 +124,17 @@ elif [[ "$toml_build_tools" != "$workflow_build_tools" ]]; then
     fail "buildTools pins disagree: libs.versions.toml=$toml_build_tools ci.yml=$workflow_build_tools"
 fi
 
-# The platform package carries a minor suffix (android-37.0), so it cannot be
-# derived from the API level alone. It still has to name the same API level.
-if [[ -z "$workflow_platform" ]]; then
+# The platform package carries a minor suffix (android-37.2), so it cannot be
+# derived from the API level alone. It still has to name the same API level and
+# minor version the Gradle build compiles against.
+if [[ -z "$toml_compile_sdk_minor" ]]; then
+    fail 'apps/android/gradle/libs.versions.toml: missing compileSdkMinor pin'
+elif ! grep -Eq '^\s*compileSdkMinor = libs\.versions\.compileSdkMinor\.get\(\)\.toInt\(\)$' apps/android/app/build.gradle.kts; then
+    fail 'apps/android/app/build.gradle.kts: missing compileSdkMinor pin'
+elif [[ -z "$workflow_platform" ]]; then
     fail '.github/workflows/ci.yml: missing ANDROID_PLATFORM pin'
-elif [[ "$workflow_platform" != "platforms;android-${toml_compile_sdk}."* ]]; then
-    fail "ANDROID_PLATFORM '$workflow_platform' does not match compileSdk $toml_compile_sdk"
+elif [[ "$workflow_platform" != "platforms;android-${toml_compile_sdk}.${toml_compile_sdk_minor}" ]]; then
+    fail "ANDROID_PLATFORM '$workflow_platform' does not match compileSdk ${toml_compile_sdk}.${toml_compile_sdk_minor}"
 fi
 
 # ─── Report ──────────────────────────────────────────────────────────────────

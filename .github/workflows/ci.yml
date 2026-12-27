@@ -29,8 +29,8 @@ jobs:
       # check fails if they drift; CI installs exactly what the build asks for.
       COMPILE_SDK: "37"
       BUILD_TOOLS: "37.0.0"
-      # The platform package carries a minor suffix (android-37.0).
-      ANDROID_PLATFORM: "platforms;android-37.0"
+      # The platform package carries a minor suffix (android-37.2).
+      ANDROID_PLATFORM: "platforms;android-37.2"
       ANDROID_NDK: "ndk;28.2.13676358"
       # Android command-line tools release installed by setup-android.
       CMDLINE_TOOLS_VERSION: "15859902"
